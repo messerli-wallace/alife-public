@@ -22,22 +22,25 @@ if [ ! -d nvx ]; then
 fi
 # all userspace GL/Vulkan pieces of this exact driver version (same-version files: harmless to add)
 for p in nvx/libGLX_nvidia.so.$V nvx/libEGL_nvidia.so.$V nvx/libnvidia-*.so.$V; do
-  [ -f "$p" ] && cp -n "$p" "$L/" || true
+  [ -f "$p" ] && [ ! -e "$L/$(basename "$p")" ] && cp "$p" "$L/"
 done
 ln -sf "$L/libGLX_nvidia.so.$V" "$L/libGLX_nvidia.so.0"
-mkdir -p /usr/share/vulkan/icd.d
-# absolute path: Colab's LD_LIBRARY_PATH (/usr/lib64-nvidia) could otherwise shadow a bare soname
-if [ -f nvx/nvidia_icd.json.template ]; then
-  sed "s#__NV_VK_ICD__#$L/libGLX_nvidia.so.$V#" nvx/nvidia_icd.json.template > /usr/share/vulkan/icd.d/nvidia_icd.json
-else
-  sed "s#\"library_path\": *\"[^\"]*\"#\"library_path\": \"$L/libGLX_nvidia.so.$V\"#" nvx/nvidia_icd.json > /usr/share/vulkan/icd.d/nvidia_icd.json
-fi
+[ -f "$L/libEGL_nvidia.so.$V" ] && ln -sf "$L/libEGL_nvidia.so.$V" "$L/libEGL_nvidia.so.0"
+mkdir -p /usr/share/glvnd/egl_vendor.d /usr/share/vulkan/icd.d
+echo '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0"}}' > /usr/share/glvnd/egl_vendor.d/10_nvidia.json
 ldconfig 2>/dev/null || true
-if vulkaninfo --summary 2>/dev/null | grep -i 'deviceName'; then echo "Vulkan OK"; exit 0; fi
+API=$(grep -o '"api_version" *: *"[^"]*"' nvx/nvidia_icd.json* 2>/dev/null | head -1 | sed 's/.*: *"//;s/"//')
+# absolute paths (Colab's LD_LIBRARY_PATH could otherwise shadow a bare soname); GLX first, then EGL (headless)
+for lib in "$L/libGLX_nvidia.so.$V" "$L/libEGL_nvidia.so.$V"; do
+  [ -f "$lib" ] || continue
+  printf '{"file_format_version":"1.0.1","ICD":{"library_path":"%s","api_version":"%s"}}\n' "$lib" "${API:-1.3.0}" \
+    > /usr/share/vulkan/icd.d/nvidia_icd.json
+  if vulkaninfo --summary 2>/dev/null | grep -i 'deviceName'; then echo "Vulkan OK via $(basename "$lib")"; exit 0; fi
+  echo "not via $(basename "$lib")"
+done
 echo "Vulkan still not working. Diagnostics:"
-cat /usr/share/vulkan/icd.d/nvidia_icd.json
-echo "missing deps:"; ldd "$L/libGLX_nvidia.so.$V" | grep -i 'not found' || echo "  none"
-echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}"; ls /usr/lib64-nvidia 2>/dev/null | grep -iE 'glx|glcore|vulkan' || true
-echo "icd files:"; ls /etc/vulkan/icd.d /usr/share/vulkan/icd.d 2>/dev/null
-VK_LOADER_DEBUG=error,warn,driver vulkaninfo --summary 2>&1 | grep -vE '^\s*$' | head -40
+echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}"; ls /dev/nvidia* 2>/dev/null | tr '\n' ' '; echo
+echo "failed loads during init:"
+LD_DEBUG=libs vulkaninfo --summary 2>&1 | grep -iE 'cannot open|error|not found' | grep -v 'search path' | sort -u | head -20
+VK_LOADER_DEBUG=error,driver vulkaninfo --summary 2>&1 | grep -E 'ERROR|negotiat' | sort -u | head -10
 exit 1
