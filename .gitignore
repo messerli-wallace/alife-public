@@ -1,0 +1,16 @@
+﻿/target
+/target-exp
+*.png
+*.log
+*.mp4
+saves/
+saves_big/
+*.bin
+/target-dev
+/runs/
+/research/
+/target-exp2/
+/target-exp3/
+/target-exp4/
+__pycache__/
+/target-*/

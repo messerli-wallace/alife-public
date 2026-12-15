@@ -1,0 +1,8 @@
+sc-r1|pc|--fraser 1 --ev-norm 1 --push-grad 2 --diff-max 0.02 --colour-mode 4 --replay-life 0 --ticks 30000 --report-every 5000 --seed 3 --sun-radius 0.35 --n-src 40 --absorb-r 1|SCREEN: disc R1, broad sun
+sc-r2|pc|--fraser 1 --ev-norm 1 --push-grad 2 --diff-max 0.02 --colour-mode 4 --replay-life 0 --ticks 30000 --report-every 5000 --seed 3 --sun-radius 0.35 --n-src 40 --absorb-r 2|SCREEN: disc R2, broad sun
+sc-r3-narrow|pc|--fraser 1 --ev-norm 1 --push-grad 2 --diff-max 0.02 --colour-mode 4 --replay-life 0 --ticks 30000 --report-every 5000 --seed 3 --absorb-r 3|SCREEN: disc R3, default narrow suns
+sc-r3-even|pc|--fraser 1 --ev-norm 1 --push-grad 2 --diff-max 0.02 --colour-mode 4 --replay-life 0 --ticks 30000 --report-every 5000 --seed 3 --sun-radius 1.0 --n-src 40 --absorb-r 3|SCREEN: disc R3, near-even sun
+sc-r3-noev|pc|--fraser 1 --push-grad 2 --diff-max 0.02 --colour-mode 4 --replay-life 0 --ticks 30000 --report-every 5000 --seed 3 --sun-radius 0.35 --n-src 40 --absorb-r 3|SCREEN: disc R3, no trade-off chemistry
+sc-r3-fastdiff|pc|--fraser 1 --ev-norm 1 --push-grad 2 --colour-mode 4 --replay-life 0 --ticks 30000 --report-every 5000 --seed 3 --sun-radius 0.35 --n-src 40 --absorb-r 3|SCREEN: disc R3, default fast diffusion
+sc-r3-cons|pc|--fraser 1 --ev-norm 1 --push-grad 2 --diff-max 0.02 --colour-mode 4 --replay-life 0 --ticks 30000 --report-every 5000 --seed 3 --sun-radius 0.35 --n-src 40 --absorb-r 3 --conserve 1 --store-leak 0.01|SCREEN: disc R3 + conserved energy
+sc-r3-sig|pc|--fraser 1 --ev-norm 1 --push-grad 2 --diff-max 0.02 --colour-mode 4 --replay-life 0 --ticks 30000 --report-every 5000 --seed 3 --sun-radius 0.35 --n-src 40 --absorb-r 3 --signed-writes 1|SCREEN: disc R3 + signed writes

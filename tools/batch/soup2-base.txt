@@ -1,0 +1,1 @@
+--fraser 1 --mut-rate 0.03 --excrete 0.6 --sun-radius 0.15 --age-death 0.05 --colour-mode 6 --seed 1 --particles 40000 --n-init 2000 --ticks 60000 --report-every 2000 --replay-during 1 --replay-bursts 4 --frames 400 --frame-every 1
