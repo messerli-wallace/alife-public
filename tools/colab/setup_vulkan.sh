@@ -6,7 +6,7 @@ set -euo pipefail
 V=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1 | tr -d ' ')
 echo "GPU: $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | head -1)  driver $V"
 export DEBIAN_FRONTEND=noninteractive
-apt-get -qq update >/dev/null
+apt-get -qq update >/dev/null 2>&1 || echo "(apt update had errors; continuing)"
 apt-get -qq install -y libvulkan1 vulkan-tools >/dev/null
 if vulkaninfo --summary 2>/dev/null | grep -qi 'NVIDIA'; then echo "Vulkan already OK"; exit 0; fi
 
