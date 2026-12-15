@@ -3,8 +3,11 @@
     python tools/colab/run_chunked.py --arms ARMS.txt --out /content/drive/MyDrive/alife-runs \
         [--total 150000] [--chunk 10000] [--parallel 4] [--exe target/release/alife] [--render]
 
-ARMS.txt: one run per line, `name|args|label` (args are added after tools/batch/dense.txt and soup2-base.txt,
-exactly like tools/batch/soup2.ps1; later flags win). Blank lines and lines starting with # are skipped.
+ARMS.txt: one run per line, `name|args|label`. Args starting with `neural` are a full recipe and run as is;
+otherwise they are added after tools/batch/dense.txt and soup2-base.txt, exactly like tools/batch/soup2.ps1
+(later flags win). Blank lines and lines starting with # are skipped.
+GPU memory: about 22 KB of genome per particle slot, so a 140k run needs ~3.5 GB and 280k ~7 GB. Keep the
+runs that go at once (--parallel) within the GPU: T4 (15 GB) 1-2 small, L4 (22 GB) 3, A100 (40/80 GB) more.
 
 Each run lives in OUT/<name>/: log.txt (all chunks' output), progress.json, the latest checkpoint ck.bin, and one
 replay per chunk (r<tick>.alr). A chunk is `--load ck.bin --ticks CHUNK --save ck.bin` (the engine counts --ticks
@@ -45,8 +48,12 @@ def run_arm(arm, a):
         n = min(a.chunk, a.total - prog["ticks"])
         end = prog["ticks"] + n
         tmp = d / "ck.new.bin"
-        cmd = [a.exe] + base_args() + args.split() + ["--ticks", str(n), "--save", str(tmp),
-                                                       "--replay", str(d / f"r{end:07d}.alr")]
+        words = args.split()
+        # a full recipe (`neural ...`, as in TODO.md) runs as is; anything else goes after the dense/soup2 base
+        cmd = [a.exe] + (words if words[:1] == ["neural"] else base_args() + words) + [
+            "--ticks", str(n), "--save", str(tmp)]
+        if end >= a.total:           # replay (~700 MB: the last 600 frames) only for the final chunk
+            cmd += ["--replay", str(d / f"r{end:07d}.alr")]
         if prog["ticks"] > 0:
             cmd += ["--load", str(ck)]
         say(f"[{name}] ticks {prog['ticks']} -> {end}")
@@ -80,7 +87,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--total", type=int, default=150000)
     ap.add_argument("--chunk", type=int, default=10000)
-    ap.add_argument("--parallel", type=int, default=4)
+    ap.add_argument("--parallel", type=int, default=1)
     ap.add_argument("--exe", default=str(ROOT / "target" / "release" / "alife"))
     ap.add_argument("--render", action="store_true")
     a = ap.parse_args()
