@@ -20,16 +20,24 @@ if [ ! -d nvx ]; then
   [ -s nv.run ] || { echo "could not download the NVIDIA $V installer"; exit 1; }
   sh nv.run --extract-only --target nvx >/dev/null
 fi
-for f in libGLX_nvidia libnvidia-glcore libnvidia-glvkspirv libnvidia-tls libnvidia-gpucomp libnvidia-rtcore; do
-  [ -f "nvx/$f.so.$V" ] && cp -f "nvx/$f.so.$V" "$L/"
+# all userspace GL/Vulkan pieces of this exact driver version (same-version files: harmless to add)
+for p in nvx/libGLX_nvidia.so.$V nvx/libEGL_nvidia.so.$V nvx/libnvidia-*.so.$V; do
+  [ -f "$p" ] && cp -n "$p" "$L/" || true
 done
 ln -sf "$L/libGLX_nvidia.so.$V" "$L/libGLX_nvidia.so.0"
 mkdir -p /usr/share/vulkan/icd.d
+# absolute path: Colab's LD_LIBRARY_PATH (/usr/lib64-nvidia) could otherwise shadow a bare soname
 if [ -f nvx/nvidia_icd.json.template ]; then
-  sed 's/__NV_VK_ICD__/libGLX_nvidia.so.0/' nvx/nvidia_icd.json.template > /usr/share/vulkan/icd.d/nvidia_icd.json
+  sed "s#__NV_VK_ICD__#$L/libGLX_nvidia.so.$V#" nvx/nvidia_icd.json.template > /usr/share/vulkan/icd.d/nvidia_icd.json
 else
-  cp -f nvx/nvidia_icd.json /usr/share/vulkan/icd.d/nvidia_icd.json
+  sed "s#\"library_path\": *\"[^\"]*\"#\"library_path\": \"$L/libGLX_nvidia.so.$V\"#" nvx/nvidia_icd.json > /usr/share/vulkan/icd.d/nvidia_icd.json
 fi
-ldconfig
-if vulkaninfo --summary 2>/dev/null | grep -i 'deviceName'; then echo "Vulkan OK"; else
-  echo "Vulkan still not working:"; vulkaninfo --summary 2>&1 | tail -20; exit 1; fi
+ldconfig 2>/dev/null || true
+if vulkaninfo --summary 2>/dev/null | grep -i 'deviceName'; then echo "Vulkan OK"; exit 0; fi
+echo "Vulkan still not working. Diagnostics:"
+cat /usr/share/vulkan/icd.d/nvidia_icd.json
+echo "missing deps:"; ldd "$L/libGLX_nvidia.so.$V" | grep -i 'not found' || echo "  none"
+echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}"; ls /usr/lib64-nvidia 2>/dev/null | grep -iE 'glx|glcore|vulkan' || true
+echo "icd files:"; ls /etc/vulkan/icd.d /usr/share/vulkan/icd.d 2>/dev/null
+VK_LOADER_DEBUG=error,warn,driver vulkaninfo --summary 2>&1 | grep -vE '^\s*$' | head -40
+exit 1
